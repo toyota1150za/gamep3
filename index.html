@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Computer Adventure: Word Conqueror 20 Stages</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background: linear-gradient(135deg, #fff8c6 0%, #ffd6e7 45%, #cfefff 100%);
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            width: 100vw;
+        }
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 56.25vw;
+            max-width: 1920px;
+            max-height: 1080px;
+            box-shadow: 0 24px 60px rgba(87, 96, 111, 0.25);
+            background: linear-gradient(180deg, #9fe3ff 0%, #7fc8ff 100%);
+            overflow: hidden;
+            border-radius: 24px;
+            border: 6px solid #ffffff;
+        }
+        @media (min-aspect-ratio: 16/9) {
+            #game-container {
+                width: 177.78vh;
+                height: 100vh;
+            }
+        }
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            image-rendering: -webkit-optimize-contrast;
+            image-rendering: crisp-edges;
+        }
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(180deg, #aeefff 0%, #fef1b8 100%);
+            z-index: 999;
+            text-align: center;
+            padding: 4% 2%;
+        }
+        h1 {
+            color: #2f4b7c;
+            font-size: 5.5vmin;
+            margin-bottom: 3%;
+            text-shadow: 3px 3px #fff9c4;
+        }
+        p {
+            color: #3b4d63;
+            font-size: 2.3vmin;
+            margin-bottom: 3%;
+            line-height: 1.6;
+            background: rgba(255,255,255,0.82);
+            padding: 2.5%;
+            border-radius: 18px;
+            max-width: 85%;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+            border: 2px solid #ffd166;
+        }
+        button {
+            background: linear-gradient(135deg, #ff8fab 0%, #ff6b6b 100%);
+            color: white;
+            border: none;
+            padding: 2.3% 5.5%;
+            font-size: 3.0vmin;
+            font-weight: bold;
+            border-radius: 999px;
+            cursor: pointer;
+            box-shadow: 0 0.7vmin #d96060;
+            transition: 0.12s ease;
+            display: block !important;
+            visibility: visible !important;
+        }
+        .player-form {
+            width: min(92%, 720px);
+            background: rgba(255,255,255,0.9);
+            border: 0.4vmin solid #ffb703;
+            border-radius: 24px;
+            padding: 3%;
+            margin-bottom: 3%;
+            box-shadow: 0 10px 28px rgba(0,0,0,0.12);
+        }
+        .player-row {
+            display: flex;
+            gap: 2%;
+            margin-top: 2%;
+        }
+        .player-field {
+            flex: 1;
+            text-align: left;
+        }
+        .player-field label {
+            display: block;
+            font-size: 1.9vmin;
+            font-weight: bold;
+            color: #2f4b7c;
+            margin-bottom: 1%;
+        }
+        .player-field input,
+        .player-field select {
+            width: 100%;
+            padding: 2.2% 3%;
+            border: 0.3vmin solid #9bd0ff;
+            border-radius: 14px;
+            font-size: 2.2vmin;
+            outline: none;
+            background: #fffdf7;
+        }
+        .player-field input:focus,
+        .player-field select:focus {
+            border-color: #0984e3;
+            box-shadow: 0 0 10px rgba(9,132,227,0.2);
+        }
+        button:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.03);
+        }
+        button:active {
+            transform: translateY(0.3vmin);
+            box-shadow: 0 0.3vmin #d96060;
+        }
+        .teacher-card {
+            width: min(95%, 920px);
+            max-height: 92vh;
+            overflow: auto;
+            background: rgba(255,255,255,0.96);
+            border: 0.4vmin solid #7ec8ff;
+            border-radius: 28px;
+            padding: 3%;
+            box-shadow: 0 16px 42px rgba(0,0,0,0.16);
+        }
+        .teacher-card h1 {
+            margin-bottom: 1.5%;
+            font-size: 3.8vmin;
+        }
+        .teacher-card p {
+            max-width: 100%;
+            margin-bottom: 2.5%;
+        }
+        .teacher-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+            margin-bottom: 1.2rem;
+        }
+        .teacher-toolbar {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: end;
+            justify-content: space-between;
+        }
+        .teacher-btn {
+            padding: 1.4% 3%;
+            font-size: 2.1vmin;
+            border-radius: 14px;
+            box-shadow: none;
+            display: inline-block;
+            width: auto;
+        }
+        .teacher-btn.primary { background: #0984e3; box-shadow: 0 0.5vmin #065c9c; }
+        .teacher-btn.secondary { background: #636e72; box-shadow: 0 0.5vmin #4b5658; }
+        .teacher-btn.danger { background: #e17055; box-shadow: 0 0.5vmin #a74e32; }
+        .teacher-table-wrap {
+            overflow: auto;
+            border: 0.25vmin solid #b2bec3;
+            border-radius: 16px;
+            margin-top: 1rem;
+        }
+        .teacher-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 1.9vmin;
+        }
+        .teacher-table th,
+        .teacher-table td {
+            padding: 1.2% 1.4%;
+            border-bottom: 0.2vmin solid #dfe6e9;
+            text-align: left;
+        }
+        .teacher-table th {
+            background: #74b9ff;
+            color: #2c3e50;
+        }
+        .teacher-table tr:nth-child(even) {
+            background: #f8fbff;
+        }
+        .teacher-empty {
+            text-align: center;
+            color: #636e72;
+            padding: 2rem;
+            font-style: italic;
+        }
+        #typing-popup {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border: 0.8vmin solid #ff7675;
+            border-radius: 25px;
+            padding: 4% 5%;
+            text-align: center;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.4);
+            width: 75%;
+            max-width: 800px;
+        }
+        #typing-title {
+            font-size: 2.8vmin;
+            color: #d63031;
+            font-weight: bold;
+            margin-bottom: 3%;
+        }
+        #typing-target {
+            font-size: 7vmin;
+            font-weight: bold;
+            letter-spacing: 6px;
+            color: #2d3436;
+            margin-bottom: 4%;
+            background: #f5f6fa;
+            padding: 2%;
+            border-radius: 12px;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.1);
+        }
+        #typing-input {
+            font-size: 4.5vmin;
+            padding: 2%;
+            width: 90%;
+            text-align: center;
+            border: 0.4vmin solid #b2bec3;
+            border-radius: 15px;
+            outline: none;
+            margin-bottom: 3%;
+        }
+        #typing-input:focus {
+            border-color: #ff7675;
+            box-shadow: 0 0 15px rgba(255, 118, 117, 0.5);
+        }
+        .popup-btn-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+        #submit-typing-btn {
+            background: #0984e3;
+            box-shadow: 0 0.6vmin #025aa5;
+            font-size: 2.5vmin;
+            padding: 1.5% 5%;
+        }
+        #submit-typing-btn:active {
+            transform: translateY(0.3vmin);
+            box-shadow: 0 0.3vmin #025aa5;
+        }
+        #typing-timer {
+            font-size: 2.3vmin;
+            color: #ff7675;
+            font-weight: bold;
+        }
+        #controls {
+            position: absolute;
+            bottom: 5%;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 6%;
+            z-index: 5;
+            pointer-events: none;
+        }
+        .btn-group {
+            display: flex;
+            gap: 25px;
+            pointer-events: auto;
+        }
+        .ctrl-btn {
+            width: 9vmin;
+            height: 9vmin;
+            max-width: 90px;
+            max-height: 90px;
+            min-width: 50px;
+            min-height: 50px;
+            background: rgba(255, 255, 255, 0.6);
+            border: 0.4vmin solid #2c3e50;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 4vmin;
+            color: #2c3e50;
+            touch-action: manipulation;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        .ctrl-btn:active {
+            background: rgba(255, 255, 255, 0.9);
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="gameCanvas" width="1920" height="1080"></canvas>
+
+    <div id="start-screen" class="screen">
+        <h1>🖥️ Computer Adventure 🎮</h1>
+        <p><b>🏁 ภารกิจผ่านด่านศัพท์คอมพิวเตอร์ 20 ข้อ:</b><br>
+        🧱 กระโดดเอาหัวชน <b>[กล่องแป้นพิมพ์]</b> แล้วพิมพ์คำศัพท์ให้ถูกต้อง จากนั้นกด <b>Enter</b> เพื่อเปิดทาง!<br>
+        ⚠️ <b>ถ้าพิมพ์ไม่ทันใน 10 วินาที:</b> พลังชีวิตจะลดลงแต่ระบบจะเปิดกำแพงให้เดินไปข้างหน้าต่อได้เพื่อไม่ให้ติดค้างครับ!<br>
+        ⭐ <b>ดวงดาว:</b> เพิ่มพลังชีวิต <b>[ครึ่งหัวใจ ❤️ (0.5 ดวง)]</b> (ถ้าเต็มได้โบนัสคะแนน + เวลาแทน)<br>
+        ❤️ <b>หัวใจ:</b> ฟื้นฟูพลังชีวิต <b>[1 หัวใจเต็มดวง]</b> (พลังชีวิตจำกัดสูงสุดไม่เกิน 3 ดวง)</p>
+        <div class="player-form">
+            <div class="player-field">
+                <label for="player-name">👤 ชื่อ-นามสกุล</label>
+                <input id="player-name" type="text" placeholder="กรอกชื่อของคุณ" autocomplete="name">
+            </div>
+            <div class="player-row">
+                <div class="player-field">
+                    <label for="player-room">🏫 ห้อง</label>
+                    <select id="player-room">
+                        <option value="ป.3/1">ป.3/1</option>
+                        <option value="ป.3/2">ป.3/2</option>
+                        <option value="ป.3/3">ป.3/3</option>
+                        <option value="ป.3/4">ป.3/4</option>
+                    </select>
+                </div>
+                <div class="player-field">
+                    <label for="player-no">🔢 เลขที่</label>
+                    <input id="player-no" type="number" min="1" max="50" placeholder="เช่น 7">
+                </div>
+            </div>
+        </div>
+        <div class="teacher-toolbar" style="justify-content:center; gap:1rem; flex-wrap:wrap;">
+            <button id="real-start-btn" onclick="startGame()">เริ่มภารกิจปลดล็อคเส้นชัย!</button>
+            <button class="teacher-btn secondary" onclick="openTeacherScreen()">🧑‍🏫 สำหรับคุณครู</button>
+        </div>
+    </div>
+
+    <div id="game-over-screen" class="screen" style="display: none;">
+        <h1 id="end-title">👾 จบเกมแล้วจ้า! 👾</h1>
+        <p id="final-score">คะแนนรวมทั้งหมดของคุณ: 0 คะแนน</p>
+        <p id="final-details">พิมพ์ปลดล็อคกำแพงได้: 0 ด่าน | เก็บเหรียญ: 0 เหรียญ</p>
+        <div class="teacher-toolbar" style="justify-content:center; flex-wrap:wrap;">
+            <button onclick="startGame()">ลองเล่นใหม่อีกครั้ง</button>
+            <button class="teacher-btn secondary" onclick="showHomeScreen()">🏠 กลับหน้าหลัก</button>
+        </div>
+    </div>
+
+    <div id="teacher-screen" class="screen" style="display: none;">
+        <div class="teacher-card">
+            <h1>🧑‍🏫 ระบบครู</h1>
+            <p>จัดการรายชื่อนักเรียน ดูคะแนน และตรวจผลการเล่นได้จากที่นี่</p>
+            <div class="teacher-actions">
+                <div class="player-field">
+                    <label for="teacher-name">👤 ชื่อ-นามสกุล</label>
+                    <input id="teacher-name" type="text" placeholder="กรอกชื่อนักเรียน">
+                </div>
+                <div class="player-row">
+                    <div class="player-field">
+                        <label for="teacher-room">🏫 ห้อง</label>
+                        <select id="teacher-room">
+                            <option value="ป.3/1">ป.3/1</option>
+                            <option value="ป.3/2">ป.3/2</option>
+                            <option value="ป.3/3">ป.3/3</option>
+                            <option value="ป.3/4">ป.3/4</option>
+                        </select>
+                    </div>
+                    <div class="player-field">
+                        <label for="teacher-no">🔢 เลขที่</label>
+                        <input id="teacher-no" type="number" min="1" max="50" placeholder="เช่น 7">
+                    </div>
+                </div>
+                <div class="teacher-toolbar">
+                    <button class="teacher-btn primary" onclick="addTeacherStudent()">➕ เพิ่มรายชื่อนักเรียน</button>
+                    <button class="teacher-btn danger" onclick="clearTeacherData()">🗑️ ล้างข้อมูลทั้งหมด</button>
+                </div>
+            </div>
+            <div class="teacher-toolbar">
+                <div class="player-field" style="min-width:240px;">
+                    <label for="teacher-filter-room">🔎 เลือกห้องที่แสดง</label>
+                    <select id="teacher-filter-room" onchange="renderTeacherTable()">
+                        <option value="ALL">แสดงทั้งหมด</option>
+                        <option value="ป.3/1">ป.3/1</option>
+                        <option value="ป.3/2">ป.3/2</option>
+                        <option value="ป.3/3">ป.3/3</option>
+                        <option value="ป.3/4">ป.3/4</option>
+                    </select>
+                </div>
+            </div>
+            <div class="teacher-table-wrap">
+                <table class="teacher-table">
+                    <thead>
+                        <tr>
+                            <th>เลขที่</th>
+                            <th>ชื่อ-นามสกุล</th>
+                            <th>ห้อง</th>
+                            <th>คะแนน</th>
+                            <th>สถานะ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="teacher-table-body"></tbody>
+                </table>
+            </div>
+            <div class="teacher-toolbar" style="justify-content:center; margin-top:1rem;">
+                <button class="teacher-btn secondary" onclick="showHomeScreen()">🏠 กลับหน้าหลัก</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="typing-popup">
+        <div id="typing-title">🧱 ระบบถูกล็อค! พิมพ์คำศัพท์นี้แล้วกด Enter เพื่อเปิดกำแพงกั้นทาง 🧱</div>
+        <div id="typing-target">เมาส์</div>
+        <input type="text" id="typing-input" autocomplete="off" placeholder="พิมพ์เสร็จแล้วกด Enter...">
+        <div class="popup-btn-group">
+            <button id="submit-typing-btn" onclick="checkManualSubmit()">ส่งคำตอบ (Enter)</button>
+            <div id="typing-timer">เวลาที่เหลือ: 10 วินาที</div>
+        </div>
+    </div>
+
+    <div id="controls">
+        <div class="btn-group">
+            <div class="ctrl-btn" id="btn-left">◀</div>
+            <div class="ctrl-btn" id="btn-right">▶</div>
+        </div>
+        <div class="btn-group">
+            <div class="ctrl-btn" id="btn-down">▼</div>
+            <div class="ctrl-btn" id="btn-jump">▲</div>
+        </div>
+    </div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const wordPool = [
+    "เมาส์", "จอภาพ", "ลำโพง", "ข้อมูล", "ระบบ", "เกม", "พิมพ์", "คลิก", "อินเทอร์เน็ต", "ความรู้",
+    "แป้นพิมพ์", "สายไฟ", "รูปภาพ", "เสียง", "บันทึก", "เปิด", "ปิด", "เว็บไซต์", "สมาร์ทโฟน", "ไอคอน"
+];
+
+let audioCtx = null;
+
+function initAudio() {
+    if (audioCtx) return;
+    try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+        }
+    } catch (e) {
+        audioCtx = null;
+    }
+}
+
+function playSound(type) {
+    if (!audioCtx) {
+        initAudio();
+    }
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    const now = audioCtx.currentTime;
+    if (type === 'jump') {
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(200, now); osc.frequency.exponentialRampToValueAtTime(500, now + 0.15);
+        gain.gain.setValueAtTime(0.3, now); gain.gain.linearRampToValueAtTime(0, now + 0.15); osc.start(now); osc.stop(now + 0.15);
+    } else if (type === 'coin') {
+        osc.type = 'sine'; osc.frequency.setValueAtTime(700, now); osc.frequency.setValueAtTime(1100, now + 0.08);
+        gain.gain.setValueAtTime(0.2, now); gain.gain.linearRampToValueAtTime(0, now + 0.2); osc.start(now); osc.stop(now + 0.2);
+    } else if (type === 'star' || type === 'heart') {
+        osc.type = 'sine'; osc.frequency.setValueAtTime(600, now); osc.frequency.setValueAtTime(1200, now + 0.1);
+        gain.gain.setValueAtTime(0.2, now); gain.gain.linearRampToValueAtTime(0, now + 0.3); osc.start(now); osc.stop(now + 0.3);
+    } else if (type === 'correct') {
+        osc.type = 'square'; osc.frequency.setValueAtTime(500, now); osc.frequency.setValueAtTime(700, now + 0.1); osc.frequency.setValueAtTime(1000, now + 0.2);
+        gain.gain.setValueAtTime(0.2, now); gain.gain.linearRampToValueAtTime(0, now + 0.4); osc.start(now); osc.stop(now + 0.4);
+    } else if (type === 'wrong' || type === 'hit') {
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(300, now); osc.frequency.linearRampToValueAtTime(120, now + 0.3);
+        gain.gain.setValueAtTime(0.4, now); gain.gain.linearRampToValueAtTime(0, now + 0.3); osc.start(now); osc.stop(now + 0.3);
+    } else if (type === 'fall') {
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(400, now); osc.frequency.linearRampToValueAtTime(60, now + 0.6);
+        gain.gain.setValueAtTime(0.4, now); gain.gain.linearRampToValueAtTime(0, now + 0.6); osc.start(now); osc.stop(now + 0.6);
+    }
+}
+
+let gameState = 'START';
+let score = 0;
+let coins = 0;
+let solvedWords = 0; 
+let encounteredBlocks = 0; 
+const TARGET_WORDS = 20; 
+let lives = 3; 
+const MAX_LIVES = 3;
+let gameTime = 120;
+let timeTimer = null;
+let cameraX = 0;
+let playerProfile = { name: '', room: 'ป.3/1', no: '' };
+const TEACHER_PASSWORD = 'Admin';
+const STUDENT_STORAGE_KEY = 'computer_adventure_students';
+
+let currentWord = "";
+let currentActiveBlock = null; 
+let typingTimerVal = 10; 
+let typingInterval = null;
+
+const keys = { Left: false, Right: false, Up: false, Down: false };
+
+let player;
+let platforms = [];
+let wordBlocks = [];
+let walls = []; 
+let obstacles = [];
+let viruses = [];
+let collectibles = [];
+let finishLine = null; 
+
+class Player {
+    constructor() {
+        this.x = 200;
+        this.y = 600;
+        this.w = 70;       
+        this.h = 100;
+        this.baseH = 100;
+        this.vx = 0;
+        this.vy = 0;
+        this.isGrounded = false;
+        this.isCrouching = false;
+        this.invulnerable = 0;
+        this.knockback = false;
+    }
+    update() {
+        if (this.invulnerable > 0) this.invulnerable--;
+        
+        if (!this.knockback) {
+            let speed = this.isCrouching ? 5 : 12; 
+            if (keys.Left) this.vx = -speed;
+            else if (keys.Right) this.vx = speed;
+            else this.vx = 0;
+
+            if (keys.Up && this.isGrounded && !this.isCrouching) {
+                this.vy = -24; 
+                this.isGrounded = false;
+                playSound('jump');
+            }
+        } else {
+            this.vx *= 0.9;
+            if (Math.abs(this.vx) < 1) this.knockback = false;
+        }
+
+        if (keys.Down) {
+            if (!this.isCrouching) {
+                this.isCrouching = true;
+                this.h = this.baseH / 2;
+                this.y += this.baseH / 2; 
+            }
+        } else {
+            if (this.isCrouching) {
+                this.isCrouching = false;
+                this.y -= this.baseH / 2; 
+                this.h = this.baseH;
+            }
+        }
+
+        this.vy += 1.1; 
+        
+        this.x += this.vx;
+        this.checkBlockAndWallCollisions('X');
+
+        this.y += this.vy;
+        this.checkBlockAndWallCollisions('Y');
+
+        if (this.x < cameraX) this.x = cameraX;
+
+        if (this.y > canvas.height) {
+            playSound('fall');
+            lives = Math.max(0, lives - 1); 
+            this.respawn();
+        }
+    }
+    
+    // ยุบรวมการเช็คกระแทกกำแพงและเช็คกระแทกกล่องคำศัพท์เข้าด้วยกันเพื่อให้ชนแบบของแข็ง (Solid) ไม่ทะลุ
+    checkBlockAndWallCollisions(axis) {
+        // 1. ตรวจจับกับกำแพงเลเซอร์ด่านทั่วไป
+        for (let wall of walls) {
+            if (!wall.open && checkRectCollision(this, wall)) {
+                if (axis === 'X') {
+                    if (this.vx > 0) this.x = wall.x - this.w;
+                    if (this.vx < 0) this.x = wall.x + wall.w;
+                } else if (axis === 'Y') {
+                    if (this.vy > 0) {
+                        this.y = wall.y - this.h;
+                        this.vy = 0;
+                        this.isGrounded = true;
+                    }
+                    if (this.vy < 0) {
+                        this.y = wall.y + wall.h;
+                        this.vy = 4;
+                    }
+                }
+            }
+        }
+
+        // 2. ปรับปรุง: ตรวจจับการชนกล่องไอเทม (WordBlocks) ไม่ให้ทะลุ
+        for (let wb of wordBlocks) {
+            if (wb.active && checkRectCollision(this, wb)) {
+                if (axis === 'X') {
+                    // เดินชนด้านข้างกล่อง -> ติด ไม่ทะลุ
+                    if (this.vx > 0) this.x = wb.x - this.w;
+                    if (this.vx < 0) this.x = wb.x + wb.w;
+                } else if (axis === 'Y') {
+                    if (this.vy > 0) {
+                        // โดดลงมาจากข้างบนแล้วเหยียบหลังกล่อง -> ยืนได้
+                        this.y = wb.y - this.h;
+                        this.vy = 0;
+                        this.isGrounded = true;
+                    } else if (this.vy < 0) {
+                        // หัวกระแทกใต้กล่องเต็มๆ! -> หัวชนปึ้งแล้วเด้งลง + เปิดด่านพิมพ์ศัพท์ทันที
+                        this.y = wb.y + wb.h;
+                        this.vy = 2; // เด้งตกลงมาเบาๆ
+                        wb.active = false; // ปิดกล่องทันที
+                        openTypingGame(wb);
+                    }
+                }
+            }
+        }
+    }
+
+    respawn() {
+        this.x = cameraX + 200;
+        this.y = 200;
+        this.vx = 0;
+        this.vy = 0;
+        this.invulnerable = 90;
+        this.knockback = false;
+        if (lives <= 0) {
+            lives = 0;
+            endGame(false);
+        }
+    }
+    triggerHit() {
+        if (this.invulnerable > 0) return;
+        playSound('wrong');
+        lives = Math.max(0, lives - 1); 
+        score = Math.max(0, score - 5);
+        this.invulnerable = 60;
+        this.vx = -15;
+        this.vy = -10;
+        this.knockback = true;
+        if (lives <= 0) {
+            lives = 0;
+            endGame(false);
+        }
+    }
+    draw() {
+        if (this.invulnerable > 0 && Math.floor(this.invulnerable / 6) % 2 === 0) return;
+        
+        ctx.fillStyle = '#ffeaa7';
+        ctx.fillRect(this.x - cameraX, this.y, this.w, this.h);
+        ctx.strokeStyle = '#2c3e50';
+        ctx.lineWidth = 5;
+        ctx.strokeRect(this.x - cameraX, this.y, this.w, this.h);
+
+        ctx.fillStyle = '#fff';
+        let eyeY = this.y + (this.isCrouching ? 12 : 25);
+        ctx.fillRect(this.x - cameraX + 12, eyeY, 16, 20);
+        ctx.fillRect(this.x - cameraX + 42, eyeY, 16, 20);
+        ctx.fillStyle = '#2c3e50';
+        ctx.fillRect(this.x - cameraX + 20, eyeY + 6, 8, 8);
+        ctx.fillRect(this.x - cameraX + 50, eyeY + 6, 8, 8);
+    }
+}
+
+let lastGeneratedX = 0;
+let blockIdCounter = 0;
+
+function generateWorld(targetX) {
+    if (blockIdCounter >= TARGET_WORDS) {
+        if (platforms[platforms.length - 1].x < lastGeneratedX) {
+            platforms.push({ x: lastGeneratedX, y: 850, w: 1000, h: 230 });
+            if (!finishLine) {
+                finishLine = { x: lastGeneratedX + 500, y: 550, w: 80, h: 300 };
+            }
+        }
+        return;
+    }
+
+    while (lastGeneratedX < targetX + 2500 && blockIdCounter < TARGET_WORDS) {
+        let blockW = 450 + Math.random() * 200;
+        let gap = 160 + Math.random() * 100;
+        let floorY = 850; 
+
+        platforms.push({ x: lastGeneratedX, y: floorY, w: blockW, h: 230 });
+
+        if (lastGeneratedX > 500) {
+            let bx = lastGeneratedX + blockW / 2 - 80;
+            let currentId = blockIdCounter++;
+            
+            wordBlocks.push({ id: currentId, x: bx, y: 530, w: 100, h: 80, active: true });
+            walls.push({ id: currentId, x: bx + 220, y: 0, w: 50, h: floorY, open: false });
+
+            if (Math.random() < 0.4) {
+                obstacles.push({ x: lastGeneratedX + 30, y: floorY - 45, w: 50, h: 45 });
+            } else if (Math.random() < 0.4) {
+                viruses.push({ x: lastGeneratedX + blockW - 100, y: 740, w: 60, h: 60 });
+            }
+
+            if (Math.random() < 0.75) {
+                let itemRand = Math.random();
+                if (itemRand < 0.5) {
+                    collectibles.push({ x: lastGeneratedX + 50, y: floorY - 120, type: 'coin', w: 35, h: 35 });
+                } else if (itemRand < 0.8) {
+                    collectibles.push({ x: lastGeneratedX + blockW - 120, y: floorY - 200, type: 'star', w: 40, h: 40 });
+                } else {
+                    collectibles.push({ x: lastGeneratedX + 80, y: floorY - 200, type: 'heart', w: 40, h: 40 });
+                }
+            }
+        }
+        lastGeneratedX += blockW + gap;
+    }
+}
+
+window.addEventListener('keydown', e => {
+    if (gameState !== 'PLAYING') return;
+    if (e.key === 'ArrowLeft' || e.key === 'a') keys.Left = true;
+    if (e.key === 'ArrowRight' || e.key === 'd') keys.Right = true;
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') { keys.Up = true; e.preventDefault(); }
+    if (e.key === 'ArrowDown' || e.key === 's') keys.Down = true;
+});
+window.addEventListener('keyup', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'a') keys.Left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd') keys.Right = false;
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') keys.Up = false;
+    if (e.key === 'ArrowDown' || e.key === 's') keys.Down = false;
+});
+
+canvas.addEventListener('mousedown', checkVirusClick);
+canvas.addEventListener('touchstart', (e) => {
+    if(e.touches.length > 0) {
+        const rect = canvas.getBoundingClientRect();
+        const touchX = ((e.touches[0].clientX - rect.left) / rect.width) * canvas.width;
+        const touchY = ((e.touches[0].clientY - rect.top) / rect.height) * canvas.height;
+        handleScreenClick(touchX, touchY);
+    }
+});
+
+function checkVirusClick(e) {
+    const rect = canvas.getBoundingClientRect();
+    const clickX = ((e.clientX - rect.left) / rect.width) * canvas.width;
+    const clickY = ((e.clientY - rect.top) / rect.height) * canvas.height;
+    handleScreenClick(clickX, clickY);
+}
+
+function handleScreenClick(canvasX, canvasY) {
+    if (gameState !== 'PLAYING') return;
+    let worldX = canvasX + cameraX;
+    
+    for (let i = 0; i < viruses.length; i++) {
+        let v = viruses[i];
+        if (worldX >= v.x && worldX <= v.x + v.w && canvasY >= v.y && canvasY <= v.y + v.h) {
+            playSound('coin');
+            score += 5; 
+            viruses.splice(i, 1);
+            break;
+        }
+    }
+}
+
+function bindMobileBtn(id, keyProp) {
+    const el = document.getElementById(id);
+    el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[keyProp] = true; });
+    el.addEventListener('touchend', (e) => { e.preventDefault(); keys[keyProp] = false; });
+}
+bindMobileBtn('btn-left', 'Left');
+bindMobileBtn('btn-right', 'Right');
+bindMobileBtn('btn-jump', 'Up');
+bindMobileBtn('btn-down', 'Down');
+
+const typingInput = document.getElementById('typing-input');
+typingInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+        checkManualSubmit();
+    }
+});
+
+document.addEventListener('pointerdown', initAudio, { once: true, passive: true });
+window.addEventListener('keydown', initAudio, { once: true });
+
+function checkManualSubmit() {
+    if (typingInput.value.trim() === currentWord) {
+        clearInterval(typingInterval);
+        playSound('correct');
+        score += 25;
+        solvedWords++;
+        
+        if (currentActiveBlock !== null) {
+            let targetWall = walls.find(w => w.id === currentActiveBlock.id);
+            if (targetWall) targetWall.open = true;
+        }
+        
+        closeTypingGame();
+    } else {
+        playSound('wrong');
+        typingInput.value = ""; 
+        typingInput.focus();
+    }
+}
+
+function openTypingGame(block) {
+    gameState = 'TYPING';
+    currentActiveBlock = block;
+    player.vx = 0;
+    player.vy = 0;
+    for(let k in keys) keys[k] = false;
+
+    currentWord = wordPool[Math.floor(Math.random() * wordPool.length)];
+    document.getElementById('typing-target').innerText = currentWord;
+    typingInput.value = "";
+    document.getElementById('typing-popup').style.display = 'block';
+    
+    setTimeout(() => typingInput.focus(), 50);
+
+    typingTimerVal = 10; 
+    document.getElementById('typing-timer').innerText = `เวลาที่เหลือ: ${typingTimerVal} วินาที`;
+    
+    typingInterval = setInterval(() => {
+        typingTimerVal--;
+        document.getElementById('typing-timer').innerText = `เวลาที่เหลือ: ${typingTimerVal} วินาที`;
+        
+        if (typingTimerVal <= 0) {
+            clearInterval(typingInterval);
+            
+            player.triggerHit(); 
+            if (currentActiveBlock !== null) {
+                let targetWall = walls.find(w => w.id === currentActiveBlock.id);
+                if (targetWall) targetWall.open = true; 
+            }
+            
+            closeTypingGame();
+        }
+    }, 1000);
+}
+
+function closeTypingGame() {
+    document.getElementById('typing-popup').style.display = 'none';
+    typingInput.blur();
+    gameState = 'PLAYING';
+    encounteredBlocks++; 
+}
+
+function showHomeScreen() {
+    showScreen('start-screen');
+    gameState = 'START';
+    clearInterval(timeTimer);
+    clearInterval(typingInterval);
+    document.getElementById('typing-popup').style.display = 'none';
+}
+
+function showScreen(screenId) {
+    document.querySelectorAll('.screen').forEach((screen) => {
+        screen.style.display = 'none';
+    });
+    const target = document.getElementById(screenId);
+    if (target) target.style.display = 'flex';
+}
+
+function getStudents() {
+    try {
+        return JSON.parse(localStorage.getItem(STUDENT_STORAGE_KEY)) || [];
+    } catch (e) {
+        return [];
+    }
+}
+
+function saveStudents(students) {
+    localStorage.setItem(STUDENT_STORAGE_KEY, JSON.stringify(students));
+}
+
+function renderTeacherTable() {
+    const filter = document.getElementById('teacher-filter-room').value;
+    const tbody = document.getElementById('teacher-table-body');
+    const students = getStudents().sort((a, b) => {
+        const roomCompare = (a.room || '').localeCompare(b.room || '');
+        if (roomCompare !== 0) return roomCompare;
+        return (Number(a.no) || 0) - (Number(b.no) || 0);
+    });
+    const filtered = filter === 'ALL' ? students : students.filter((s) => s.room === filter);
+
+    if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="teacher-empty">ยังไม่มีรายชื่อนักเรียนในระบบ</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = filtered.map((student) => {
+        let status = 'ยังไม่เล่น';
+        let statusColor = '#636e72';
+        if (Number(student.score) > 0) {
+            status = 'เล่นแล้ว';
+            statusColor = '#0984e3';
+        }
+        return `
+            <tr>
+                <td>${student.no || '-'}</td>
+                <td>${student.name}</td>
+                <td>${student.room}</td>
+                <td>${student.score ?? 0}</td>
+                <td><span style="color:${statusColor}; font-weight:bold;">${status}</span></td>
+            </tr>`;
+    }).join('');
+}
+
+function addTeacherStudent() {
+    const name = document.getElementById('teacher-name').value.trim();
+    const room = document.getElementById('teacher-room').value;
+    const no = document.getElementById('teacher-no').value.trim();
+
+    if (!name || !no) {
+        alert('⚠️ กรุณากรอกชื่อและเลขที่ก่อนเพิ่มรายชื่อนักเรียน');
+        return;
+    }
+
+    const students = getStudents();
+    const exists = students.some((student) => student.name.toLowerCase() === name.toLowerCase() && student.room === room && String(student.no) === no);
+    if (exists) {
+        alert('ℹ️ นักเรียนรายนี้มีอยู่แล้วในระบบ');
+        return;
+    }
+
+    students.push({ name, room, no, score: 0 });
+    saveStudents(students);
+    renderTeacherTable();
+    document.getElementById('teacher-name').value = '';
+    document.getElementById('teacher-no').value = '';
+    alert('✅ เพิ่มรายชื่อนักเรียนเรียบร้อยแล้ว');
+}
+
+function clearTeacherData() {
+    const confirmed = confirm('⚠️ คุณต้องการล้างข้อมูลรายชื่อนักเรียนและคะแนนทั้งหมดหรือไม่');
+    if (!confirmed) return;
+    saveStudents([]);
+    renderTeacherTable();
+}
+
+function openTeacherScreen() {
+    const password = prompt('🔒 กรุณากรอกรหัสผ่านสำหรับคุณครู');
+    if (password === null) return;
+    if (password !== TEACHER_PASSWORD) {
+        alert('❌ รหัสผ่านไม่ถูกต้อง');
+        return;
+    }
+    showScreen('teacher-screen');
+    renderTeacherTable();
+}
+
+function saveStudentScore(profile, score) {
+    const students = getStudents();
+    const existingIndex = students.findIndex((student) => student.name.toLowerCase() === profile.name.toLowerCase() && student.room === profile.room && String(student.no) === String(profile.no));
+    if (existingIndex >= 0) {
+        students[existingIndex].score = Math.max(Number(students[existingIndex].score) || 0, Number(score) || 0);
+    } else {
+        students.push({ name: profile.name, room: profile.room, no: profile.no, score: Number(score) || 0 });
+    }
+    saveStudents(students);
+}
+
+function startGame() {
+    initAudio();
+
+    const nameInput = document.getElementById('player-name');
+    const roomInput = document.getElementById('player-room');
+    const noInput = document.getElementById('player-no');
+    const playerName = nameInput.value.trim();
+    const playerNo = noInput.value.trim();
+
+    if (!playerName || !playerNo) {
+        alert('⚠️ กรุณากรอกชื่อและเลขที่ก่อนเริ่มเกมด้วยนะครับ');
+        return;
+    }
+
+    playerProfile = {
+        name: playerName,
+        room: roomInput.value,
+        no: playerNo
+    };
+
+    score = 0; coins = 0; solvedWords = 0; encounteredBlocks = 0; lives = 3; gameTime = 120; cameraX = 0; lastGeneratedX = 0; blockIdCounter = 0;
+    platforms = []; wordBlocks = []; walls = []; obstacles = []; viruses = []; collectibles = []; finishLine = null;
+    
+    player = new Player();
+    generateWorld(0);
+
+    document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('game-over-screen').style.display = 'none';
+    
+    if(timeTimer) clearInterval(timeTimer);
+    timeTimer = setInterval(() => {
+        if (gameState === 'PLAYING') {
+            gameTime--;
+            if (gameTime <= 0) endGame(false);
+        }
+    }, 1000);
+
+    gameState = 'PLAYING';
+    requestAnimationFrame(update);
+}
+
+function endGame(isVictory) {
+    gameState = 'GAMEOVER';
+    clearInterval(timeTimer);
+    clearInterval(typingInterval);
+    document.getElementById('typing-popup').style.display = 'none';
+    
+    const titleEl = document.getElementById('end-title');
+    if (isVictory) {
+        playSound('correct');
+        titleEl.innerHTML = "🎉 ยินดีด้วยครับ! 🎉<br><span style='color: #f1c40f;'>หนูๆ วิ่งเข้าเส้นชัยชนะเกมสำเร็จแล้ว!</span>";
+        score += gameTime * 2; 
+    } else {
+        titleEl.innerText = "👾 จบเกมแล้วจ้า! (พลังชีวิตหมด/เวลาหมด) 👾";
+    }
+
+    saveStudentScore(playerProfile, score);
+    document.getElementById('final-score').innerText = `คะแนนรวมทั้งหมดของคุณ: ${score} คะแนน`;
+    document.getElementById('final-details').innerText = `ผู้เล่น: ${playerProfile.name} | ห้อง: ${playerProfile.room} | เลขที่: ${playerProfile.no} | พิมพ์คำศัพท์ถูกต้อง: ${solvedWords} ข้อ | เจอกล่องด่านทั้งหมด: ${encounteredBlocks} / ${TARGET_WORDS} ด่าน | เก็บเหรียญทองได้: ${coins} เหรียญ`;
+    showScreen('game-over-screen');
+}
+
+function checkRectCollision(r1, r2) {
+    return r1.x < r2.x + r2.w && r1.x + r1.w > r2.x && r1.y < r2.y + r2.h && r1.y + r1.h > r2.y;
+}
+
+function update() {
+    if (gameState !== 'PLAYING' && gameState !== 'TYPING') return;
+
+    if (gameState === 'PLAYING') {
+        player.update();
+        generateWorld(player.x);
+
+        if (player.x - cameraX > 600) {
+            cameraX = player.x - 600;
+        }
+
+        player.isGrounded = false;
+        for (let p of platforms) {
+            if (player.x + player.w > p.x && player.x < p.x + p.w) {
+                if (player.vy >= 0 && player.y + player.h <= p.y + 20 && player.y + player.h + player.vy >= p.y) {
+                    player.y = p.y - player.h;
+                    player.vy = 0;
+                    player.isGrounded = true;
+                }
+            }
+        }
+
+        if (finishLine && checkRectCollision(player, finishLine)) {
+            endGame(true);
+            return;
+        }
+
+        for (let i = collectibles.length - 1; i >= 0; i--) {
+            let c = collectibles[i];
+            if (checkRectCollision(player, c)) {
+                if (c.type === 'coin') {
+                    coins++; 
+                    score += 2; 
+                    playSound('coin');
+                } else if (c.type === 'star') {
+                    if (lives < MAX_LIVES) {
+                        lives = Math.min(MAX_LIVES, lives + 0.5);
+                        playSound('star');
+                    } else {
+                        score += 25; 
+                        gameTime += 5; 
+                        playSound('coin');
+                    }
+                } else if (c.type === 'heart') {
+                    if (lives < MAX_LIVES) {
+                        lives = Math.min(MAX_LIVES, lives + 1);
+                        playSound('heart');
+                    } else {
+                        score += 10;
+                        playSound('coin');
+                    }
+                }
+                collectibles.splice(i, 1);
+            }
+        }
+
+        for (let s of obstacles) {
+            if (checkRectCollision(player, s)) player.triggerHit();
+        }
+
+        for (let v of viruses) {
+            if (checkRectCollision(player, v)) player.triggerHit();
+        }
+    }
+
+    render();
+    requestAnimationFrame(update);
+}
+
+function render() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = '#a5dff9';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    for (let p of platforms) {
+        ctx.fillStyle = '#7ed6df';
+        ctx.fillRect(p.x - cameraX, p.y, p.w, p.h);
+        ctx.fillStyle = '#22a6b3'; 
+        ctx.fillRect(p.x - cameraX, p.y, p.w, 25);
+    }
+
+    for (let wall of walls) {
+        if (!wall.open) {
+            ctx.fillStyle = '#ff7675';
+            ctx.fillRect(wall.x - cameraX, wall.y, wall.w, wall.h);
+            
+            ctx.strokeStyle = '#d63031';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(wall.x - cameraX, wall.y, wall.w, wall.h);
+            
+            ctx.fillStyle = '#d63031';
+            for (let j = 50; j < wall.h; j += 80) {
+                ctx.fillRect(wall.x - cameraX + 5, wall.y + j, wall.w - 10, 8);
+            }
+        }
+    }
+
+    if (finishLine) {
+        ctx.fillStyle = '#f1c40f';
+        ctx.fillRect(finishLine.x - cameraX, finishLine.y, 15, finishLine.h);
+        
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(finishLine.x - cameraX + 15, finishLine.y, 80, 50);
+        ctx.fillStyle = '#000';
+        ctx.fillRect(finishLine.x - cameraX + 15, finishLine.y, 20, 25);
+        ctx.fillRect(finishLine.x - cameraX + 55, finishLine.y, 20, 25);
+        ctx.fillRect(finishLine.x - cameraX + 35, finishLine.y + 25, 20, 25);
+        ctx.fillRect(finishLine.x - cameraX + 75, finishLine.y + 25, 20, 25);
+        
+        ctx.fillStyle = '#2c3e50';
+        ctx.font = 'bold 24px Arial';
+        ctx.fillText("GOAL 🏁", finishLine.x - cameraX - 15, finishLine.y - 15);
+    }
+
+    for (let s of obstacles) {
+        ctx.fillStyle = '#ff7675';
+        ctx.beginPath();
+        ctx.moveTo(s.x - cameraX, s.y + s.h);
+        ctx.lineTo(s.x - cameraX + s.w/2, s.y);
+        ctx.lineTo(s.x - cameraX + s.w, s.y + s.h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#c23616';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+    }
+
+    for (let v of viruses) {
+        ctx.fillStyle = '#9b59b6';
+        ctx.beginPath();
+        ctx.arc(v.x - cameraX + v.w/2, v.y + v.h/2, v.w/2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(v.x - cameraX - 5, v.y + v.h/2 - 4, v.w + 10, 8);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(v.x - cameraX + v.w/2 - 10, v.y + v.h/2 - 10, 20, 12);
+        ctx.fillStyle = '#000';
+        ctx.fillRect(v.x - cameraX + v.w/2 - 5, v.y + v.h/2 - 8, 8, 8);
+    }
+
+    for (let wb of wordBlocks) {
+        if (!wb.active) continue;
+        ctx.fillStyle = '#74b9ff';
+        ctx.fillRect(wb.x - cameraX, wb.y, wb.w, wb.h);
+        ctx.strokeStyle = '#0984e3';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(wb.x - cameraX, wb.y, wb.w, wb.h);
+        
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 36px Arial';
+        ctx.fillText("⌨️", wb.x - cameraX + 28, wb.y + 52);
+    }
+
+    for (let c of collectibles) {
+        if (c.type === 'coin') {
+            ctx.fillStyle = '#f1c40f';
+            ctx.beginPath(); 
+            ctx.arc(c.x - cameraX + c.w/2, c.y + c.h/2, c.w/2, 0, Math.PI*2); 
+            ctx.fill();
+            ctx.strokeStyle = '#d35400'; 
+            ctx.lineWidth = 3; 
+            ctx.stroke();
+            ctx.fillStyle = '#d35400';
+            ctx.font = 'bold 18px Arial';
+            ctx.fillText("$", c.x - cameraX + c.w/2 - 5, c.y + c.h/2 + 6);
+        } else if (c.type === 'star') {
+            ctx.fillStyle = '#f1c40f';
+            ctx.font = '36px Arial'; 
+            ctx.fillText("⭐", c.x - cameraX + 2, c.y + 32);
+        } else if (c.type === 'heart') {
+            ctx.fillStyle = '#ff7675';
+            ctx.font = '36px Arial'; 
+            ctx.fillText("❤️", c.x - cameraX + 2, c.y + 34);
+        }
+    }
+
+    player.draw();
+
+    ctx.fillStyle = 'rgba(44, 62, 80, 0.85)';
+    ctx.fillRect(0, 0, canvas.width, 90);
+
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 32px Arial';
+    
+    let heartsStr = "";
+    let fullHearts = Math.floor(lives);
+    let hasHalf = (lives % 1 !== 0);
+    
+    for(let l=0; l<fullHearts; l++) {
+        heartsStr += "❤️";
+    }
+    if(hasHalf) {
+        heartsStr += "💔"; 
+    }
+    if(lives <= 0) {
+        heartsStr = "❌ หมดพลัง";
+    }
+    
+    ctx.fillText(`ชีวิต: ${heartsStr}`, 40, 56);
+    ctx.fillText(`💎 คะแนน: ${score}`, 440, 56);
+    ctx.fillText(`🪙 เหรียญ: ${coins}`, 750, 56);
+    ctx.fillText(`🧱 เจอด่าน: ${encounteredBlocks} / ${TARGET_WORDS}`, 1040, 56);
+    
+    if (gameTime <= 15) ctx.fillStyle = '#ff7675';
+    ctx.fillText(`⏱️ เวลาเหลือ: ${gameTime} วินาที`, 1550, 56);
+}
+</script>
+
+</body>
+</html>
